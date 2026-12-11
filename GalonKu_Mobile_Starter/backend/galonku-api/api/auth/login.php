@@ -29,7 +29,7 @@ $pdo->exec("
 ");
 
 $stmt = $pdo->prepare(
-    "SELECT user_id, nama, email, no_hp, password, role, status_aktif
+    "SELECT user_id, nama, email, no_hp, password, role, poin_loyalitas, status_aktif
      FROM users WHERE email = ? OR no_hp = ? LIMIT 1"
 );
 $stmt->execute([$identity, $identity]);

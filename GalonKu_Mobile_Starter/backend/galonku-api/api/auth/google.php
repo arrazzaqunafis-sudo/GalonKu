@@ -63,7 +63,7 @@ $pdo->exec("
 ");
 
 $findUser = $pdo->prepare(
-    'SELECT user_id, nama, email, no_hp, role FROM users WHERE email = ? LIMIT 1'
+    'SELECT user_id, nama, email, no_hp, role, poin_loyalitas FROM users WHERE email = ? LIMIT 1'
 );
 $findUser->execute([$email]);
 $user = $findUser->fetch();
@@ -113,6 +113,7 @@ try {
             'email' => $email,
             'no_hp' => $userPhone,
             'role' => $role,
+            'poin_loyalitas' => 0,
         ];
         $registered = true;
     } elseif ($password !== '') {

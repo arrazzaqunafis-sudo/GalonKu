@@ -94,7 +94,7 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = android.graphics.Color.rgb(24, 76, 134)
+        window.statusBarColor = android.graphics.Color.rgb(0, 124, 128)
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -103,7 +103,7 @@ class MainActivity : AppCompatActivity() {
         val toolbar = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(18), dp(10), dp(12), dp(10))
-            setBackgroundColor(android.graphics.Color.rgb(24, 76, 134))
+            setBackgroundColor(android.graphics.Color.rgb(0, 124, 128))
         }
         val title = TextView(this).apply {
             text = if (BuildConfig.APP_ROLE == "tukang_galon") "GalonKu Mitra Kurir" else "GalonKu Pelanggan"

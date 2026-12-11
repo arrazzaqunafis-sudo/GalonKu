@@ -170,17 +170,46 @@ declare(strict_types=1);
             </div>
           </article>
 
+          <!-- DONUT METODE PEMBAYARAN -->
+          <article class="panel">
+            <div class="panel-heading">
+              <div>
+                <small class="panel-tag">Distribusi Transaksi</small>
+                <h2>Metode Pembayaran</h2>
+              </div>
+            </div>
+            <div id="payment-donut-container" class="donut-wrap">
+              <p class="loading">Memuat grafik pembayaran...</p>
+            </div>
+          </article>
+        </div>
+
+        <div class="secondary-grid">
           <!-- INVENTORI RINGKAS -->
           <article class="panel inventory-panel">
             <div class="panel-heading">
               <div>
-                <small class="panel-tag">Stok Gudang</small>
-                <h2>Inventori Galon</h2>
+                <small class="panel-tag">Stok Gudang Ganda</small>
+                <h2>Inventori Galon (Isi vs Kosong)</h2>
               </div>
               <button class="btn-text" onclick="switchPage('Produk')">Kelola Stok &rarr;</button>
             </div>
             <div id="inventory-list" class="inventory-list">
               <p class="loading">Memuat inventori...</p>
+            </div>
+          </article>
+
+          <!-- KURIR ONLINE -->
+          <article class="panel">
+            <div class="panel-heading">
+              <div>
+                <small class="panel-tag">Armada Lapangan</small>
+                <h2>Status Kurir Aktif</h2>
+              </div>
+              <button class="btn-text" onclick="switchPage('Pelanggan')">Lihat Semua &rarr;</button>
+            </div>
+            <div id="online-couriers-list" class="inventory-list">
+              <p class="loading">Memuat status kurir...</p>
             </div>
           </article>
         </div>

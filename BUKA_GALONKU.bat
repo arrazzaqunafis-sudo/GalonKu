@@ -37,6 +37,12 @@ for %%P in (
   "%LARAGON_DIR%\bin\php\php.exe"
 ) do if exist "%%~P" set "PHP_EXE=%%~P"
 
+if not defined PHP_EXE (
+  for /d %%D in ("%LARAGON_DIR%\bin\php\php-*") do (
+    if exist "%%~D\php.exe" set "PHP_EXE=%%~D\php.exe"
+  )
+)
+
 if defined PHP_EXE (
   echo Menyiapkan database db_galonku...
   "%PHP_EXE%" -r "require '%PROJECT_DIR:\=\\%/koneksi.php'; echo 'Database siap';"

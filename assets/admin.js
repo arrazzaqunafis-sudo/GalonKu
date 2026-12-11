@@ -165,7 +165,7 @@ async function loadDashboard() {
     const result = await res.json();
     if (result.status !== 'success') throw new Error(result.message);
 
-    const { penjualan, saldo_tunai, komplain, pesanan_aktif, inventori, pesanan_terbaru, monthly_sales } = result.data;
+    const { penjualan, saldo_tunai, komplain, pesanan_aktif, inventori, pesanan_terbaru, monthly_sales, kurir_online, metode_breakdown } = result.data;
     const salesTotal = Number(penjualan?.total_penjualan || 0);
 
     // Stats
@@ -197,8 +197,27 @@ async function loadDashboard() {
       badgePesanan.style.display = 'none';
     }
 
-    // Render monthly chart
+    // Render monthly chart & payment donut
     renderMonthlyChart(monthly_sales);
+    renderPaymentDonut(metode_breakdown || []);
+
+    // Render online couriers
+    const couriersEl = document.getElementById('online-couriers-list');
+    if (couriersEl) {
+      if (kurir_online && kurir_online.length > 0) {
+        couriersEl.innerHTML = kurir_online.map(k => `
+          <div class="inventory-row">
+            <div class="inv-info">
+              <strong>${escapeHtml(k.nama)}</strong>
+              <small>${escapeHtml(k.no_hp)} ${k.lat_kurir ? `· GPS (${Number(k.lat_kurir).toFixed(3)}, ${Number(k.long_kurir).toFixed(3)})` : '· Belum ada GPS'}</small>
+            </div>
+            <span class="badge ${k.status_aktif === 'online' ? 'badge-green' : 'badge-gray'}">${k.status_aktif}</span>
+          </div>
+        `).join('');
+      } else {
+        couriersEl.innerHTML = '<p class="loading">Belum ada mitra kurir terdaftar.</p>';
+      }
+    }
 
     // Render mini inventory
     const invEl = document.getElementById('inventory-list');
@@ -251,16 +270,18 @@ function renderMonthlyChart(monthlySales) {
 
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des'];
   const values = months.map((_, i) => Number(monthlySales ? monthlySales[i + 1] : 0) || 0);
-  const maxVal = Math.max(...values, 50000);
+  const peakVal = Math.max(...values, 0);
+  const maxVal = Math.max(peakVal, 50000);
 
   let html = '<div class="chart-bars-wrap">';
   months.forEach((m, idx) => {
     const val = values[idx];
-    const pct = Math.max(4, Math.round((val / maxVal) * 100));
+    const pct = Math.max(5, Math.round((val / maxVal) * 100));
+    const isPeak = peakVal > 0 && val === peakVal;
     html += `
       <div class="bar-col">
         <div class="bar-tooltip">${m}: ${rupiah.format(val)}</div>
-        <div class="bar-fill" style="height: ${pct}%;"></div>
+        <div class="bar-fill ${isPeak ? 'peak' : ''}" style="height: ${pct}%;"></div>
         <span class="bar-label">${m}</span>
       </div>
     `;
@@ -268,6 +289,51 @@ function renderMonthlyChart(monthlySales) {
   html += '</div>';
 
   container.innerHTML = html;
+}
+
+function renderPaymentDonut(breakdown) {
+  const container = document.getElementById('payment-donut-container');
+  if (!container) return;
+
+  const counts = { tunai: 0, qris: 0, transfer: 0 };
+  breakdown.forEach(row => {
+    if (counts[row.metode_bayar] !== undefined) {
+      counts[row.metode_bayar] = Number(row.jumlah || 0);
+    }
+  });
+  const totalCount = counts.tunai + counts.qris + counts.transfer;
+  const tunaiPct = totalCount ? Math.round((counts.tunai / totalCount) * 100) : 34;
+  const qrisPct = totalCount ? Math.round((counts.qris / totalCount) * 100) : 33;
+  const transferPct = totalCount ? Math.max(0, 100 - tunaiPct - qrisPct) : 33;
+
+  const deg1 = Math.round((tunaiPct / 100) * 360);
+  const deg2 = deg1 + Math.round((qrisPct / 100) * 360);
+  const gradient = totalCount
+    ? `conic-gradient(#007C80 0deg ${deg1}deg, #58D8D0 ${deg1}deg ${deg2}deg, #F59E0B ${deg2}deg 360deg)`
+    : `conic-gradient(#E2EEF0 0deg 360deg)`;
+
+  container.innerHTML = `
+    <div class="donut-ring" style="background: ${gradient};">
+      <div class="donut-hole">
+        <strong>${totalCount}</strong>
+        <small>Transaksi</small>
+      </div>
+    </div>
+    <div class="donut-legend">
+      <div class="legend-row">
+        <span class="legend-left"><i class="legend-dot" style="background:#007C80"></i> COD / Tunai</span>
+        <strong>${counts.tunai} (${totalCount ? tunaiPct : 0}%)</strong>
+      </div>
+      <div class="legend-row">
+        <span class="legend-left"><i class="legend-dot" style="background:#58D8D0"></i> QRIS Instan</span>
+        <strong>${counts.qris} (${totalCount ? qrisPct : 0}%)</strong>
+      </div>
+      <div class="legend-row">
+        <span class="legend-left"><i class="legend-dot" style="background:#F59E0B"></i> Transfer Bank</span>
+        <strong>${counts.transfer} (${totalCount ? transferPct : 0}%)</strong>
+      </div>
+    </div>
+  `;
 }
 
 // ================= 2. PRODUK =================
@@ -596,15 +662,32 @@ async function openOrderDetailModal(id) {
       <h4 style="font-size:13.5px; font-weight:700; margin-top:8px;">Daftar Item Galon</h4>
       <div class="order-items-list">
         ${(order.items || []).map(item => `
-          <div class="order-item-row">
-            <div>
-              <strong>${escapeHtml(item.nama_produk)}</strong>
-              <div style="font-size:11.5px; color:var(--muted);">${item.jumlah} x ${rupiah.format(Number(item.harga_satuan))}</div>
+          <div class="order-item-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <strong>${escapeHtml(item.nama_produk)}</strong>
+                <div style="font-size:11.5px; color:var(--muted);">${item.jumlah} x ${rupiah.format(Number(item.harga_satuan))}</div>
+              </div>
+              <strong>${rupiah.format(Number(item.subtotal))}</strong>
             </div>
-            <strong>${rupiah.format(Number(item.subtotal))}</strong>
+            ${item.foto_galon_bekas ? `
+              <div>
+                <small style="color:var(--muted);font-weight:700;">Foto Kondisi Galon Bekas:</small>
+                <a href="${escapeHtml(item.foto_galon_bekas)}" target="_blank" rel="noopener">
+                  <img class="evidence-photo" src="${escapeHtml(item.foto_galon_bekas)}" alt="Foto galon bekas">
+                </a>
+              </div>` : ''}
           </div>
         `).join('')}
       </div>
+
+      ${order.foto_bukti_antar ? `
+        <div class="detail-box" style="margin-top:4px;">
+          <span>Foto Bukti Pengantaran Kurir</span>
+          <a href="${escapeHtml(order.foto_bukti_antar)}" target="_blank" rel="noopener">
+            <img class="evidence-photo" src="${escapeHtml(order.foto_bukti_antar)}" alt="Foto bukti pengantaran">
+          </a>
+        </div>` : ''}
 
       <div class="order-actions-box">
         <h4>Perbarui Status & Pengiriman</h4>
@@ -941,6 +1024,14 @@ function openComplaintModal(id) {
         ${escapeHtml(item.deskripsi)}
       </p>
     </div>
+
+    ${item.foto_bukti ? `
+      <div style="margin: 10px 0;">
+        <span style="font-size:12px; font-weight:700; color:var(--muted);">Foto Bukti Pelanggan:</span>
+        <a href="${escapeHtml(item.foto_bukti)}" target="_blank" rel="noopener">
+          <img class="evidence-photo" src="${escapeHtml(item.foto_bukti)}" alt="Foto bukti komplain">
+        </a>
+      </div>` : ''}
 
     <div class="order-actions-box">
       <h4>Pilih Solusi / Perbarui Status</h4>

@@ -110,7 +110,8 @@ jsonResponse(201, [
         'nama' => $nama,
         'email' => $email,
         'no_hp' => $noHp,
-        'role' => $role
+        'role' => $role,
+        'poin_loyalitas' => 0
     ],
     'alamat_id' => $alamatId,
     'alamat_lengkap' => $alamatLengkap

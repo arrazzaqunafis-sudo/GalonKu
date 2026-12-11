@@ -77,6 +77,22 @@ try {
                 $monthlyData[$m] = (float)($monthlySales[$m] ?? 0);
             }
 
+            // Kurir online & distribusi metode bayar
+            $onlineCouriers = $pdo->query("
+                SELECT user_id, nama, no_hp, status_aktif, lat_kurir, long_kurir
+                FROM users
+                WHERE role = 'tukang_galon'
+                ORDER BY (status_aktif = 'online') DESC, nama ASC
+                LIMIT 12
+            ")->fetchAll();
+
+            $methodBreakdown = $pdo->query("
+                SELECT p.metode_bayar, COUNT(*) AS jumlah, COALESCE(SUM(t.total_harga), 0) AS total
+                FROM pembayaran p
+                JOIN transaksi t ON t.transaksi_id = p.transaksi_id
+                GROUP BY p.metode_bayar
+            ")->fetchAll();
+
             json_response([
                 'status' => 'success',
                 'data' => [
@@ -87,6 +103,8 @@ try {
                     'inventori' => $inventory,
                     'pesanan_terbaru' => $recentOrders,
                     'monthly_sales' => $monthlyData,
+                    'kurir_online' => $onlineCouriers,
+                    'metode_breakdown' => $methodBreakdown,
                 ],
             ]);
             break;
@@ -267,6 +285,10 @@ try {
 
             $pdo->beginTransaction();
 
+            $prevStmt = $pdo->prepare("SELECT status_pesanan, pembeli_id FROM transaksi WHERE transaksi_id = ? FOR UPDATE");
+            $prevStmt->execute([$transaksiId]);
+            $prevOrder = $prevStmt->fetch();
+
             // Update status pesanan
             $pdo->prepare("UPDATE transaksi SET status_pesanan = ? WHERE transaksi_id = ?")
                 ->execute([$newStatus, $transaksiId]);
@@ -291,17 +313,14 @@ try {
                 ")->execute([$statusBayar, $waktu, $transaksiId]);
             }
 
-            // If finished, ensure payment lunas and add loyalty points
+            // If newly finished, ensure payment lunas and add loyalty points once
             if ($newStatus === 'selesai') {
                 $pdo->prepare("UPDATE pembayaran SET status_bayar = 'lunas', waktu_bayar = COALESCE(waktu_bayar, CURRENT_TIMESTAMP) WHERE transaksi_id = ?")
                     ->execute([$transaksiId]);
                 
-                $orderUser = $pdo->prepare("SELECT pembeli_id FROM transaksi WHERE transaksi_id = ?");
-                $orderUser->execute([$transaksiId]);
-                $pembeliId = $orderUser->fetchColumn();
-                if ($pembeliId) {
+                if ($prevOrder && $prevOrder['status_pesanan'] !== 'selesai' && $prevOrder['pembeli_id']) {
                     $pdo->prepare("UPDATE users SET poin_loyalitas = poin_loyalitas + 10 WHERE user_id = ?")
-                        ->execute([$pembeliId]);
+                        ->execute([$prevOrder['pembeli_id']]);
                 }
             }
 

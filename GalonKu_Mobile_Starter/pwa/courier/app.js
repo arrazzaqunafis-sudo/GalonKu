@@ -1,6 +1,7 @@
 const API_BASE = '../../backend/galonku-api/api/';
 const tokenKey = 'galonku_courier_token';
 const userKey = 'galonku_courier_user';
+const themeKey = 'galonku_courier_theme';
 const appRole = 'tukang_galon';
 let locationWatch = null;
 let refreshTimer = null;
@@ -10,6 +11,25 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => 
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 }[char]));
 const currency = (value) => `Rp${Number(value || 0).toLocaleString('id-ID')}`;
+
+// ===== TEMA TERANG / GELAP =====
+function applyCourierTheme(theme) {
+  const isDark = theme === 'dark';
+  document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+  localStorage.setItem(themeKey, isDark ? 'dark' : 'light');
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute('content', isDark ? '#0C1828' : '#007C80');
+  const moon = document.getElementById('courier-icon-moon');
+  const sun = document.getElementById('courier-icon-sun');
+  if (moon) moon.hidden = isDark;
+  if (sun) sun.hidden = !isDark;
+}
+
+applyCourierTheme(localStorage.getItem(themeKey) || 'light');
+document.getElementById('courier-theme-toggle')?.addEventListener('click', () => {
+  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  applyCourierTheme(next);
+});
 
 function showNotice(message) {
   const notice = document.getElementById('notice');
@@ -72,9 +92,8 @@ async function completeGoogleLogin(idToken, extraData = {}) {
   const error = document.getElementById('login-error');
   if (error) error.textContent = '';
   try {
-    const isRegister = document.querySelector('[data-courier-auth="register"]')?.classList.contains('active');
     const phone = document.getElementById('courier-register-phone')?.value.trim() || extraData.phone || '';
-    const password = document.getElementById('password')?.value || document.getElementById('courier-register-password')?.value || '';
+    const password = extraData.password || document.getElementById('password')?.value || document.getElementById('courier-register-password')?.value || '';
 
     const result = await api('auth/google.php', {
       method: 'POST',
@@ -124,22 +143,20 @@ function createSimulatedGoogleToken(email, name) {
 
 async function setupGoogleSignIn() {
   const googleBtn = document.getElementById('google-btn');
-  const googleBtnLabel = document.getElementById('google-btn-label');
   const modalGoogle = document.getElementById('modal-google');
   const modalGoogleEmail = document.getElementById('modal-google-email');
-  const modalGoogleName = document.getElementById('modal-google-name');
+  const modalGooglePassword = document.getElementById('modal-google-password');
   const modalGoogleCancel = document.getElementById('modal-google-cancel');
   const modalGoogleSubmit = document.getElementById('modal-google-submit');
   const browserButton = document.getElementById('google-signin-button');
-  const error = document.getElementById('login-error');
 
   const openGoogleModal = () => {
     if (!modalGoogle) return;
     const isRegister = document.querySelector('[data-courier-auth="register"]')?.classList.contains('active');
     const emailInput = isRegister ? document.getElementById('courier-register-email')?.value : document.getElementById('identity')?.value;
-    const nameInput = document.getElementById('courier-register-name')?.value;
+    const passwordInput = isRegister ? document.getElementById('courier-register-password')?.value : document.getElementById('password')?.value;
     if (modalGoogleEmail && emailInput && emailInput.includes('@')) modalGoogleEmail.value = emailInput;
-    if (modalGoogleName && nameInput) modalGoogleName.value = nameInput;
+    if (modalGooglePassword) modalGooglePassword.value = passwordInput || '';
     modalGoogle.hidden = false;
     modalGoogleEmail?.focus();
   };
@@ -155,23 +172,30 @@ async function setupGoogleSignIn() {
 
   modalGoogleSubmit?.addEventListener('click', () => {
     const email = modalGoogleEmail?.value.trim();
-    const name = modalGoogleName?.value.trim() || '';
+    const password = modalGooglePassword?.value || '';
+    const name = document.getElementById('courier-register-name')?.value.trim() || '';
     if (!email || !email.includes('@')) {
       alert('Masukkan email Google yang valid.');
       modalGoogleEmail?.focus();
       return;
     }
+    if (password && password.length < 6) {
+      alert('Sandi minimal 6 karakter.');
+      modalGooglePassword?.focus();
+      return;
+    }
     closeGoogleModal();
     const simulatedToken = createSimulatedGoogleToken(email, name);
     completeGoogleLogin(simulatedToken, {
-      phone: document.getElementById('courier-register-phone')?.value.trim() || ''
+      phone: document.getElementById('courier-register-phone')?.value.trim() || '',
+      password
     });
   });
 
   modalGoogleEmail?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); modalGoogleSubmit?.click(); }
   });
-  modalGoogleName?.addEventListener('keydown', (e) => {
+  modalGooglePassword?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); modalGoogleSubmit?.click(); }
   });
 
@@ -196,7 +220,6 @@ async function setupGoogleSignIn() {
     });
   }
 
-  // Load Google Identity Services SDK
   try {
     const response = await fetch(`${API_BASE}auth/google-config.php`);
     const config = await response.json();
@@ -234,23 +257,21 @@ setupGoogleSignIn();
 
 document.querySelectorAll('[data-courier-auth]').forEach((button) => {
   button.addEventListener('click', () => {
-    document.querySelectorAll('[data-courier-auth]').forEach((tab) => {
-      tab.classList.remove('active');
-      tab.style.background = 'transparent';
-      tab.style.color = '#758196';
-    });
+    document.querySelectorAll('[data-courier-auth]').forEach((tab) => tab.classList.remove('active'));
     button.classList.add('active');
-    button.style.background = '#fff';
-    button.style.color = '#ea580c';
     const isRegister = button.dataset.courierAuth === 'register';
     document.getElementById('login-form').hidden = isRegister;
     document.getElementById('courier-register-form').hidden = !isRegister;
     const desc = document.getElementById('courier-auth-description');
-    if (desc) desc.textContent = isRegister ? 'Daftar akun baru mitra kurir GalonKu.' : 'Masuk untuk menerima dan mengelola pesanan pelanggan.';
+    if (desc) desc.textContent = isRegister
+      ? 'Daftar akun baru mitra kurir GalonKu.'
+      : 'Terima pesanan radius 5 km, navigasi rute tercepat, dan kelola setoran COD dengan rapi.';
     const label = document.getElementById('google-btn-label');
     if (label) label.textContent = isRegister ? 'Daftar dengan Google' : 'Masuk dengan Google';
     const modalSubtitle = document.getElementById('modal-google-subtitle');
-    if (modalSubtitle) modalSubtitle.textContent = isRegister ? 'Daftarkan akun mitra kurir dengan Akun Google' : 'Masuk ke GalonKu Mitra dengan Akun Google';
+    if (modalSubtitle) modalSubtitle.textContent = isRegister
+      ? 'Daftarkan akun mitra kurir dengan Akun Google'
+      : 'Masuk ke GalonKu Mitra dengan Akun Google';
   });
 });
 
@@ -273,8 +294,7 @@ document.getElementById('courier-register-form').addEventListener('submit', asyn
     if (!result.success) throw new Error(result.message || 'Pendaftaran tidak berhasil.');
     showNotice('Akun kurir berhasil didaftarkan. Silakan masuk.');
     document.querySelector('[data-courier-auth="login"]').click();
-    document.getElementById('identity').value =
-      document.getElementById('courier-register-email').value.trim();
+    document.getElementById('identity').value = document.getElementById('courier-register-email').value.trim();
   } catch (requestError) {
     error.textContent = requestError.message;
   }
@@ -362,8 +382,7 @@ function startLocationWatch() {
     } catch (error) {
       console.warn('Gagal perbarui lokasi GPS:', error);
     }
-  }, (error) => {
-    // Jika GPS ditolak atau belum aktif, tetap biarkan kurir ONLINE dengan koordinat default Bandung
+  }, () => {
     document.getElementById('map-status').textContent = 'Online · Lokasi default Bandung aktif';
     void api('courier/location.php', {
       method: 'POST',
@@ -412,18 +431,18 @@ async function loadJobs() {
 
 function routeMarkup(job) {
   return `<div class="route">
-    <div class="route-point"><small>Alamat pelanggan</small><strong>${escapeHtml(job.nama_pelanggan || 'Pelanggan')} · ${escapeHtml(job.no_hp || '')}</strong></div>
-    <div class="route-point drop"><small>Tujuan</small><strong>${escapeHtml(job.alamat_lengkap || 'Alamat tidak tersedia')}</strong></div>
+    <div class="route-point"><small>Pelanggan</small><strong>${escapeHtml(job.nama_pelanggan || 'Pelanggan')} · ${escapeHtml(job.no_hp || '')}</strong></div>
+    <div class="route-point drop"><small>Tujuan pengantaran</small><strong>${escapeHtml(job.alamat_lengkap || 'Alamat tidak tersedia')}</strong></div>
   </div>`;
 }
 
 function renderJobs(available, assigned, history, summary) {
   available = available.filter((job) => !dismissedJobs.has(String(job.transaksi_id)));
   document.getElementById('trip-count').textContent = summary.completed_today || '0';
-  document.getElementById('distance-total').textContent =
-    `${Number(summary.distance_today || 0).toFixed(1)} km`;
+  document.getElementById('distance-total').textContent = `${Number(summary.distance_today || 0).toFixed(1)} km`;
   document.getElementById('cash-total').textContent = currency(summary.cash_today);
   document.getElementById('income-total').textContent = currency(summary.cash_today);
+  document.getElementById('income-trips-label').textContent = `${summary.completed_today || 0} pengantaran`;
   document.getElementById('active-count').textContent = `${assigned.length} pesanan`;
   document.getElementById('available-count').textContent = `${available.length} tersedia`;
   document.getElementById('orders-count').textContent = `${assigned.length} aktif`;
@@ -455,16 +474,33 @@ function renderJobs(available, assigned, history, summary) {
       <div class="job-top"><span class="job-id">Radar Pesanan #${escapeHtml(job.transaksi_id)}</span><span class="distance">${Number(job.jarak_km || 0).toFixed(1)} km</span></div>
       ${routeMarkup(job)}
       <div class="job-footer"><div><small>${escapeHtml(job.ringkasan_item || 'Pesanan GalonKu')}</small><br><strong>${currency(job.total_harga)}</strong></div><span class="badge">${escapeHtml(job.metode_bayar || 'COD')}</span></div>
-      <div class="button-row"><button class="reject reject-order" data-id="${escapeHtml(job.transaksi_id)}">Decline</button><button class="accept accept-order" data-id="${escapeHtml(job.transaksi_id)}">TERIMA TUGAS</button></div>
+      <div class="button-row"><button class="reject reject-order" data-id="${escapeHtml(job.transaksi_id)}">Lewati</button><button class="accept accept-order" data-id="${escapeHtml(job.transaksi_id)}">TERIMA TUGAS</button></div>
     </article>`).join('') : '<div class="card empty"><b>Belum ada pesanan baru</b>Pesanan dalam radius 5 km akan tampil di sini.</div>';
   document.getElementById('available-list').innerHTML = availableMarkup;
   document.getElementById('orders-list').innerHTML = assignedMarkup;
-  document.getElementById('history-list').innerHTML = history.length ? history.map((job) => `
+
+  const historyMarkup = history.length ? history.map((job) => `
     <article class="card job-card">
       <div class="job-top"><span class="job-id">Pesanan #${escapeHtml(job.transaksi_id)}</span><span class="badge green">Selesai</span></div>
       <div class="route"><div class="route-point drop"><small>Alamat pengantaran</small><strong>${escapeHtml(job.alamat_lengkap)}</strong></div></div>
       <div class="job-footer"><small>${Number(job.jarak_km || 0).toFixed(1)} km · ${escapeHtml(job.metode_bayar)}</small><strong>${currency(job.total_harga)}</strong></div>
     </article>`).join('') : '<div class="card empty"><b>Belum ada riwayat</b>Pengantaran selesai akan tercatat di sini.</div>';
+  document.getElementById('history-list').innerHTML = historyMarkup;
+
+  const incomeBreakdown = document.getElementById('income-breakdown-list');
+  if (incomeBreakdown) {
+    incomeBreakdown.innerHTML = history.length ? history.slice(0, 15).map((job) => `
+      <article class="card">
+        <div class="job-top">
+          <span class="job-id">#${escapeHtml(job.transaksi_id)} · ${escapeHtml(job.metode_bayar).toUpperCase()}</span>
+          <span class="badge ${job.metode_bayar === 'tunai' ? 'orange' : 'green'}">${job.metode_bayar === 'tunai' ? 'COD Lunas' : 'Digital'}</span>
+        </div>
+        <div class="job-footer">
+          <small>${escapeHtml(job.alamat_lengkap || '')}</small>
+          <strong>${currency(job.total_harga)}</strong>
+        </div>
+      </article>`).join('') : '<div class="card empty"><b>Belum ada transaksi selesai</b>Setoran COD akan tercatat di sini.</div>';
+  }
 
   document.querySelectorAll('.accept-order').forEach((button) => {
     button.addEventListener('click', () => acceptJob(button.dataset.id));
@@ -529,9 +565,17 @@ document.getElementById('proof-photo')?.addEventListener('change', (event) => {
 
 document.getElementById('complete-form').addEventListener('submit', async (event) => {
   event.preventDefault();
+  const submitBtn = document.getElementById('btn-submit-complete');
+  const file = document.getElementById('proof-photo').files[0];
+  if (!file) {
+    showNotice('Pilih foto bukti pengantaran terlebih dahulu.');
+    return;
+  }
   const form = new FormData();
   form.set('transaksi_id', document.getElementById('complete-order-id').value);
-  form.set('foto_bukti', document.getElementById('proof-photo').files[0]);
+  form.set('foto_bukti', file);
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'MENGUNGGAH...';
   try {
     const result = await api('courier/complete.php', { method: 'POST', body: form });
     closeCompleteModal();
@@ -539,6 +583,9 @@ document.getElementById('complete-form').addEventListener('submit', async (event
     await loadJobs();
   } catch (error) {
     showNotice(error.message);
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'TUGAS SELESAI';
   }
 });
 
@@ -551,9 +598,7 @@ async function logout() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ online: false })
       });
-    } catch (_) {
-      // Abaikan kegagalan panggilan online.php saat sesi kedaluwarsa
-    }
+    } catch (_) {}
   }
   stopLocationWatch();
   window.clearInterval(refreshTimer);
@@ -574,6 +619,8 @@ document.querySelectorAll('.nav button[data-screen]').forEach((button) => {
     document.querySelectorAll('.screen').forEach((screen) => screen.classList.remove('active'));
     button.classList.add('active');
     document.getElementById(button.dataset.screen).classList.add('active');
-    if (button.dataset.screen === 'orders-screen' || button.dataset.screen === 'history-screen') loadJobs();
+    if (button.dataset.screen === 'orders-screen' || button.dataset.screen === 'history-screen' || button.dataset.screen === 'income-screen') {
+      loadJobs();
+    }
   });
 });

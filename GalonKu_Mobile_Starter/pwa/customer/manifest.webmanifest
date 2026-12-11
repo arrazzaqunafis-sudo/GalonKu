@@ -3,8 +3,8 @@
   "short_name": "GalonKu",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#2563eb",
+  "background_color": "#F0F8F8",
+  "theme_color": "#007C80",
   "description": "Pemesanan air galon GalonKu",
   "icons": [
     {

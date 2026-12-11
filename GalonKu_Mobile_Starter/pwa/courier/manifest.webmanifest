@@ -3,8 +3,8 @@
   "short_name": "KurirKu",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#244fd0",
+  "background_color": "#F0F8F8",
+  "theme_color": "#007C80",
   "description": "Aplikasi operasional kurir GalonKu",
   "icons": [
     {
