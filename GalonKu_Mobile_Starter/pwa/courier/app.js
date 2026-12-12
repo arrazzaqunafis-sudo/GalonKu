@@ -449,10 +449,16 @@ function renderJobs(available, assigned, history, summary) {
 
   const assignedMarkup = assigned.length ? assigned.map((job) => {
     const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(job.alamat_lengkap || '')}`;
+    const bekasPreview = job.foto_galon_bekas ? `
+      <div style="margin:10px 0;padding:10px;border-radius:12px;background:#fff7ed;border:1px solid #fed7aa;">
+        <small style="display:block;font-size:10.5px;font-weight:800;color:#c2410c;margin-bottom:6px;">VALIDASI GALON BEKAS PELANGGAN</small>
+        <img src="../../../${escapeHtml(job.foto_galon_bekas)}" alt="Foto Galon Bekas" style="width:100%;max-height:130px;object-fit:cover;border-radius:8px;border:1px solid #fed7aa;">
+      </div>` : '';
     return `
     <article class="card next-card">
       <div class="trip-head"><strong>Pesanan #${escapeHtml(job.transaksi_id)}</strong><span class="badge orange">Dalam Perjalanan</span></div>
       ${routeMarkup(job)}
+      ${bekasPreview}
       <div class="mini-stepper">
         <span class="active">● Diterima</span>
         <span>→</span>

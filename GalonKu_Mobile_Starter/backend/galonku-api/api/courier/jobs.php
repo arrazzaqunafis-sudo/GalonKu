@@ -56,7 +56,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
                (SELECT GROUP_CONCAT(CONCAT(d.jumlah, 'x ', pr.nama_produk) SEPARATOR ', ')
                 FROM detail_transaksi d
                 JOIN produk_galon pr ON pr.produk_id = d.produk_id
-                WHERE d.transaksi_id = t.transaksi_id) AS ringkasan_item
+                WHERE d.transaksi_id = t.transaksi_id) AS ringkasan_item,
+               (SELECT d.foto_galon_bekas
+                FROM detail_transaksi d
+                WHERE d.transaksi_id = t.transaksi_id AND d.foto_galon_bekas IS NOT NULL
+                LIMIT 1) AS foto_galon_bekas
         FROM pengiriman g
         JOIN transaksi t ON t.transaksi_id = g.transaksi_id
         JOIN alamat a ON a.alamat_id = t.alamat_id

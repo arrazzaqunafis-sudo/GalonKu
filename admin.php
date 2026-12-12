@@ -26,23 +26,26 @@ declare(strict_types=1);
     </div>
 
     <nav class="side-nav" aria-label="Menu Admin">
+      <div class="nav-group-label">Workspace</div>
       <button class="nav-item active" data-page="Dashboard">
         <svg viewBox="0 0 24 24"><path d="M4 13h6V4H4v9Zm0 7h6v-5H4v5Zm10 0h6v-9h-6v9Zm0-16v5h6V4h-6Z"/></svg>
         <span>Dashboard</span>
-      </button>
-      <button class="nav-item" data-page="Produk">
-        <svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 8 9 5 9-5M3 15l9 5 9-5"/></svg>
-        <span>Produk & Stok</span>
       </button>
       <button class="nav-item" data-page="Pesanan">
         <svg viewBox="0 0 24 24"><path d="M3 6h2l2 10h10l2-7H7M9 20h.01M17 20h.01"/></svg>
         <span>Daftar Pesanan</span>
         <span class="nav-badge" id="badge-pesanan" style="display:none;">0</span>
       </button>
+      <button class="nav-item" data-page="Produk">
+        <svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 8 9 5 9-5M3 15l9 5 9-5"/></svg>
+        <span>Produk & Stok</span>
+      </button>
       <button class="nav-item" data-page="Pelanggan">
         <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm13 10v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         <span>Pelanggan & Kurir</span>
       </button>
+
+      <div class="nav-group-label">Operasional</div>
       <button class="nav-item" data-page="Komplain">
         <svg viewBox="0 0 24 24"><path d="M4 4h16v12H7l-3 4V4Z"/></svg>
         <span>Laporan Komplain</span>
@@ -98,11 +101,15 @@ declare(strict_types=1);
       <section id="view-dashboard" class="page-view active">
         <div class="page-heading">
           <div>
-            <span class="breadcrumb">Ringkasan Bisnis</span>
-            <h1>Dashboard</h1>
+            <span class="breadcrumb">Workspace / Dashboard</span>
+            <h1>Ringkasan Bisnis</h1>
           </div>
-          <div class="heading-actions">
+          <div class="heading-actions" style="display:flex;align-items:center;gap:10px;">
             <span class="live-clock" id="live-clock">--:--:--</span>
+            <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Cetak Laporan
+            </button>
           </div>
         </div>
 
@@ -207,6 +214,12 @@ declare(strict_types=1);
                 <h2>Status Kurir Aktif</h2>
               </div>
               <button class="btn-text" onclick="switchPage('Pelanggan')">Lihat Semua &rarr;</button>
+            </div>
+            <div class="admin-map-preview" aria-label="Peta Pantauan Kurir">
+              <span class="admin-map-dot" style="left:45%;top:46%;background:#0F766E;" title="Depot Pusat"></span>
+              <span class="admin-map-dot" style="left:28%;top:34%;background:#10B981;" title="Kurir Aktif"></span>
+              <span class="admin-map-dot" style="left:66%;top:58%;background:#10B981;" title="Kurir Aktif"></span>
+              <span class="admin-map-tag">● Radius Pantauan 5 km</span>
             </div>
             <div id="online-couriers-list" class="inventory-list">
               <p class="loading">Memuat status kurir...</p>

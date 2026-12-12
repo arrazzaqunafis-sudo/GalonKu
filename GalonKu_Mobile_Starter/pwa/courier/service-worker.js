@@ -1,4 +1,4 @@
-const CACHE = 'galonku-courier-v14';
+const CACHE = 'galonku-courier-v15';
 const APP_SHELL = ['./', './index.html', './app.js', './manifest.webmanifest', './icons/icon.svg'];
 self.addEventListener('install', event => {
   self.skipWaiting();
